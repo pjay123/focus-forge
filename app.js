@@ -1,9 +1,101 @@
-const STORE='focus-forge-v2',$=id=>document.getElementById(id),state=JSON.parse(localStorage.getItem(STORE)||localStorage.getItem('focus-forge-v1')||'{"tasks":[],"focus":0,"xp":0,"dates":[],"habits":{}}');state.habits??={};let selectedMinutes=25,remaining=1500,timerId=null,activeTask='';const key=(d=new Date)=>new Date(d).toISOString().slice(0,10),esc=v=>{const d=document.createElement('div');d.textContent=v;return d.innerHTML};
-function persist(){localStorage.setItem(STORE,JSON.stringify(state));render();renderHabits();renderAvatar()}function addTask(title,xp=20,date=key()){state.tasks.unshift({id:crypto.randomUUID(),title,xp:+xp,date,done:false});persist()}function toggle(id){const t=state.tasks.find(x=>x.id===id);if(!t)return;t.done=!t.done;state.xp=Math.max(0,state.xp+(t.done?t.xp:-t.xp));if(t.done&&!state.dates.includes(key()))state.dates.push(key());persist()}function del(id){state.tasks=state.tasks.filter(t=>t.id!==id);persist()}function streak(){let n=0,d=new Date;while(state.dates.includes(key(d))){n++;d.setDate(d.getDate()-1)}return n}
-function render(){const today=state.tasks.filter(t=>t.date===key()),done=today.filter(t=>t.done);$('doneCount').textContent=done.length;$('focusMinutes').textContent=state.focus;$('taskList').innerHTML=today.map(t=>`<article class="task ${t.done?'done':''}"><input class="check" type="checkbox" ${t.done?'checked':''} data-toggle="${t.id}" aria-label="${esc(t.title)} erledigt"><span class="task-title">${esc(t.title)}</span><button class="task-start" data-start="${t.id}">Start</button><span class="xp-badge">+${t.xp} XP</span><button class="delete" data-delete="${t.id}">×</button></article>`).join('');$('emptyState').hidden=!!today.length;const lv=Math.floor(state.xp/100)+1,cur=state.xp%100;$('levelNumber').textContent=lv;$('levelText').textContent=lv;$('xpText').textContent=cur;$('xpBar').style.width=cur+'%';$('streakCount').textContent=streak();$('bestStreak').textContent=Math.max(streak(),+(localStorage.getItem('focus-forge-best')||0));localStorage.setItem('focus-forge-best',$('bestStreak').textContent);calendar()}function renderAvatar(){const lv=Math.floor(state.xp/100)+1,a=$('heroAvatar');a.className='hero-character '+(lv>=5?'power-3':lv>=3?'power-2':'');}
-function calendar(){const names=['So','Mo','Di','Mi','Do','Fr','Sa'],today=key();$('calendarGrid').innerHTML=Array.from({length:7},(_,i)=>{const d=new Date;d.setDate(d.getDate()+i);const k=key(d),tasks=state.tasks.filter(t=>t.date===k);return`<article class="day-card ${k===today?'today-card':''}"><p>${names[d.getDay()]}</p><h2>${d.getDate()}</h2>${tasks.length?tasks.map(t=>`<button class="calendar-task ${t.done?'done':''}" data-calendar-start="${t.id}">${t.done?'✓ ':''}${esc(t.title)}</button>`).join(''):'<span>frei</span>'}</article>`}).join('')}
-function renderTimer(){const m=Math.floor(remaining/60),s=remaining%60;$('timerTitle').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`}function stop(){clearInterval(timerId);timerId=null;$('timerButton').textContent='Start'}function startTask(id){const t=state.tasks.find(x=>x.id===id);if(!t)return;activeTask=t.title;selectedMinutes=25;remaining=1500;renderTimer();$('timerState').textContent=`Mission: ${activeTask}`;document.querySelector('[data-view="todayView"]').click();document.querySelector('.timer-panel').scrollIntoView({behavior:'smooth',block:'center'})}
-$('taskForm').onsubmit=e=>{e.preventDefault();const v=$('taskInput').value.trim();if(v){addTask(v);$('taskInput').value=''}};$('addTaskButton').onclick=()=>{$('taskDateInput').value=key();$('taskDialog').showModal()};$('dialogForm').onsubmit=e=>{e.preventDefault();addTask($('dialogTaskInput').value.trim(),$('xpSelect').value,$('taskDateInput').value);$('dialogTaskInput').value='';$('taskDialog').close()};$('taskList').onclick=e=>{if(e.target.dataset.toggle)toggle(e.target.dataset.toggle);if(e.target.dataset.delete)del(e.target.dataset.delete);if(e.target.dataset.start)startTask(e.target.dataset.start)};$('calendarGrid').onclick=e=>{if(e.target.dataset.calendarStart)startTask(e.target.dataset.calendarStart)};
-$('timerButton').onclick=()=>{if(timerId){stop();return}$('timerButton').textContent='Pause';$('timerState').textContent=activeTask?`Fokus: ${activeTask}`:'Du bist im Fokus. Kein Multitasking.';timerId=setInterval(()=>{remaining--;renderTimer();if(remaining<=0){stop();state.focus+=selectedMinutes;state.xp+=15;if(!state.dates.includes(key()))state.dates.push(key());remaining=selectedMinutes*60;$('timerState').textContent='Session geschafft — +15 XP!';persist();renderTimer()}},1000)};$('resetTimer').onclick=()=>{stop();remaining=selectedMinutes*60;$('timerState').textContent='Bereit für eine Fokus-Session?';renderTimer()};document.querySelectorAll('.preset').forEach(b=>b.onclick=()=>{stop();selectedMinutes=+b.dataset.minutes;remaining=selectedMinutes*60;document.querySelectorAll('.preset').forEach(x=>x.classList.toggle('active',x===b));renderTimer()});document.querySelectorAll('.workout-start').forEach(b=>b.onclick=()=>{addTask(b.dataset.workout,40);startTask(state.tasks[0].id)});document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===b.dataset.view));document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x===b));scrollTo({top:0,behavior:'smooth'})});
-function renderHabits(){document.querySelectorAll('[data-habit]').forEach(b=>b.classList.toggle('done',!!state.habits[key()]?.includes(b.dataset.habit)))}$('habitGrid').onclick=e=>{const b=e.target.closest('[data-habit]');if(!b)return;const today=state.habits[key()]||[];state.habits[key()]=today.includes(b.dataset.habit)?today.filter(x=>x!==b.dataset.habit):[...today,b.dataset.habit];persist()};$('settingsButton').onclick=()=>{$('firebaseConfig').value=localStorage.getItem('focus-forge-firebase')||'';$('settingsDialog').showModal()};$('saveSync').onclick=()=>{$('syncStatus').textContent='Lokal gespeichert. Sync aktivierst du nach dem Veröffentlichen über die README.'};$('loginSync').onclick=()=>{$('syncStatus').textContent='Google-Sync braucht eine veröffentlichte Version der App.'};$('exportData').onclick=e=>{e.preventDefault();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='focus-forge-backup.json';a.click()};
-$('dateLabel').textContent=new Intl.DateTimeFormat('de-DE',{weekday:'long',day:'numeric',month:'long'}).format(new Date()).toUpperCase();render();renderHabits();renderAvatar();renderTimer();
+const STORE = 'focus-forge-v2';
+const $ = (id) => document.getElementById(id);
+const dayKey = (date = new Date()) => {
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 10);
+};
+const dateForOffset = (offset) => {
+  const date = new Date();
+  date.setDate(date.getDate() + offset);
+  return dayKey(date);
+};
+const escapeHtml = (text) => String(text).replace(/[&<>'"]/g, (char) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;' }[char]));
+
+let state;
+try { state = JSON.parse(localStorage.getItem(STORE) || localStorage.getItem('focus-forge-v1') || '{"tasks":[],"focus":0,"xp":0,"dates":[],"habits":{}}'); } catch { state = { tasks: [], focus: 0, xp: 0, dates: [], habits: {} }; }
+state.tasks ||= []; state.focus ||= 0; state.xp ||= 0; state.dates ||= []; state.habits ||= {};
+
+let selectedMinutes = 25;
+let remaining = selectedMinutes * 60;
+let timerId = null;
+let activeTask = '';
+let selectedTaskDate = dayKey();
+
+function persist() { localStorage.setItem(STORE, JSON.stringify(state)); render(); renderHabits(); renderAvatar(); }
+function formatDate(date) { return new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }).format(date); }
+function relativeDate(date) { const diff = Math.round((new Date(date + 'T12:00:00') - new Date(dayKey() + 'T12:00:00')) / 86400000); return diff === 0 ? 'Heute' : diff === 1 ? 'Morgen' : diff === 2 ? 'Übermorgen' : formatDate(new Date(date + 'T12:00:00')); }
+function addTask(title, date = dayKey(), xp = 20) {
+  if (!title.trim()) return;
+  state.tasks.unshift({ id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), title: title.trim(), date, xp: Number(xp), done: false, createdAt: Date.now() });
+  persist();
+}
+function toggleTask(id) {
+  const task = state.tasks.find((item) => item.id === id); if (!task) return;
+  task.done = !task.done;
+  state.xp = Math.max(0, state.xp + (task.done ? task.xp : -task.xp));
+  if (task.done && !state.dates.includes(dayKey())) state.dates.push(dayKey());
+  persist();
+}
+function deleteTask(id) { const task = state.tasks.find((item) => item.id === id); if (task?.done) state.xp = Math.max(0, state.xp - task.xp); state.tasks = state.tasks.filter((item) => item.id !== id); persist(); }
+function startTask(id) {
+  const task = state.tasks.find((item) => item.id === id); if (!task) return;
+  activeTask = task.title; $('timerState').textContent = `Fokus auf: ${task.title}`; showView('todayView'); window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function render() {
+  const today = dayKey();
+  const tasks = state.tasks.filter((task) => task.date === today);
+  const done = tasks.filter((task) => task.done).length;
+  $('dateLabel').textContent = formatDate(new Date()).toUpperCase();
+  $('doneCount').textContent = done;
+  $('focusMinutes').textContent = state.focus;
+  $('taskList').innerHTML = tasks.map((task) => `<article class="task ${task.done ? 'done' : ''}"><button class="check" data-toggle="${task.id}" aria-label="Aufgabe erledigen">${task.done ? '✓' : ''}</button><button class="task-title" data-start="${task.id}">${escapeHtml(task.title)}</button><span class="task-xp">+${task.xp} XP</span><button class="delete-task" data-delete="${task.id}" aria-label="Aufgabe löschen">×</button></article>`).join('');
+  $('emptyState').hidden = tasks.length > 0;
+  const completedThisWeek = state.tasks.filter((task) => task.done && task.date >= dateForOffset(-6) && task.date <= today).length;
+  const level = Math.floor(state.xp / 100) + 1; const withinLevel = state.xp % 100;
+  $('levelNumber').textContent = level; $('levelText').textContent = level; $('xpText').textContent = withinLevel; $('xpBar').style.width = `${withinLevel}%`;
+  $('weeklyTasks').textContent = completedThisWeek; $('streakCount').textContent = streak(); $('bestStreak').textContent = streak();
+  renderCalendar(); renderMiniCalendar();
+}
+function streak() { let count = 0; for (let i = 0; i < 30; i++) { if (state.dates.includes(dateForOffset(-i))) count++; else break; } return count; }
+function renderCalendar() {
+  const days = Array.from({ length: 7 }, (_, index) => { const date = new Date(); date.setDate(date.getDate() + index); return date; });
+  $('calendarGrid').innerHTML = days.map((date) => { const key = dayKey(date); const tasks = state.tasks.filter((task) => task.date === key); return `<section class="calendar-day ${key === dayKey() ? 'today' : ''}"><p>${new Intl.DateTimeFormat('de-DE', { weekday: 'short' }).format(date)}</p><h2>${date.getDate()}</h2><div>${tasks.length ? tasks.map((task) => `<button class="calendar-task ${task.done ? 'done' : ''}" data-start="${task.id}">${task.done ? '✓ ' : ''}${escapeHtml(task.title)}</button>`).join('') : '<span class="calendar-empty">Frei</span>'}</div></section>`; }).join('');
+}
+function renderMiniCalendar() {
+  const labels = ['Heute', 'Morgen', 'Übermorgen'];
+  const rows = labels.flatMap((label, offset) => state.tasks.filter((task) => task.date === dateForOffset(offset)).slice(0, 3).map((task) => `<button class="mini-row ${task.done ? 'done' : ''}" data-start="${task.id}"><b>${label}</b><span>${task.done ? '✓ ' : ''}${escapeHtml(task.title)}</span></button>`));
+  $('miniCalendar').innerHTML = rows.length ? rows.join('') : '<p class="mini-empty">Noch nichts geplant — füge deine erste Mission hinzu.</p>';
+}
+function renderHabits() { document.querySelectorAll('.habit').forEach((button) => button.classList.toggle('done', Boolean(state.habits[button.dataset.habit]))); }
+function renderAvatar() { const level = Math.floor(state.xp / 100) + 1; $('heroAvatar').className = `hero-character pixel-hero ${level >= 5 ? 'power-3' : level >= 3 ? 'power-2' : ''}`; }
+
+function setChosenDate(date) {
+  selectedTaskDate = date; $('taskDateInput').value = date;
+  document.querySelectorAll('.day-pick').forEach((button) => button.classList.toggle('active', date === dateForOffset(Number(button.dataset.dayOffset))));
+}
+function showView(id) {
+  document.querySelectorAll('.view').forEach((view) => view.classList.toggle('active', view.id === id));
+  document.querySelectorAll('.nav-link').forEach((button) => button.classList.toggle('active', button.dataset.view === id));
+}
+function displayTimer() { const mins = String(Math.floor(remaining / 60)).padStart(2, '0'); const secs = String(remaining % 60).padStart(2, '0'); $('timerTitle').textContent = `${mins}:${secs}`; }
+function resetTimer() { clearInterval(timerId); timerId = null; remaining = selectedMinutes * 60; $('timerButton').textContent = 'Start'; if (!activeTask) $('timerState').textContent = 'Bereit für eine Fokus-Session?'; displayTimer(); }
+
+$('taskForm').addEventListener('submit', (event) => { event.preventDefault(); addTask($('taskInput').value); $('taskInput').value = ''; });
+$('addTaskButton').addEventListener('click', () => { $('dialogTaskInput').value = ''; setChosenDate(dayKey()); $('taskDialog').showModal(); });
+document.querySelectorAll('.day-pick').forEach((button) => button.addEventListener('click', () => setChosenDate(dateForOffset(Number(button.dataset.dayOffset)))));
+$('taskDateInput').addEventListener('change', () => setChosenDate($('taskDateInput').value));
+$('dialogForm').addEventListener('submit', (event) => { event.preventDefault(); addTask($('dialogTaskInput').value, selectedTaskDate, $('xpSelect').value); $('taskDialog').close(); });
+document.addEventListener('click', (event) => { const target = event.target.closest('[data-toggle],[data-delete],[data-start]'); if (!target) return; if (target.dataset.toggle) toggleTask(target.dataset.toggle); if (target.dataset.delete) deleteTask(target.dataset.delete); if (target.dataset.start) startTask(target.dataset.start); });
+document.querySelectorAll('[data-view]').forEach((button) => button.addEventListener('click', () => showView(button.dataset.view)));
+document.querySelectorAll('.preset').forEach((button) => button.addEventListener('click', () => { selectedMinutes = Number(button.dataset.minutes); document.querySelectorAll('.preset').forEach((item) => item.classList.toggle('active', item === button)); resetTimer(); }));
+$('timerButton').addEventListener('click', () => { if (timerId) { clearInterval(timerId); timerId = null; $('timerButton').textContent = 'Start'; return; } $('timerButton').textContent = 'Pause'; timerId = setInterval(() => { remaining--; displayTimer(); if (remaining <= 0) { clearInterval(timerId); timerId = null; state.focus += selectedMinutes; activeTask = ''; $('timerButton').textContent = 'Start'; $('timerState').textContent = `Stark. ${selectedMinutes} Fokus-Minuten gesammelt.`; persist(); resetTimer(); } }, 1000); });
+$('resetTimer').addEventListener('click', resetTimer);
+document.querySelectorAll('.habit').forEach((button) => button.addEventListener('click', () => { const name = button.dataset.habit; state.habits[name] = !state.habits[name]; persist(); }));
+document.querySelectorAll('.workout-start').forEach((button) => button.addEventListener('click', () => { addTask(button.dataset.workout, dayKey(), 40); activeTask = button.dataset.workout; showView('todayView'); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
+$('settingsButton').addEventListener('click', () => $('settingsDialog').showModal());
+$('saveSync').addEventListener('click', (event) => { event.preventDefault(); $('syncStatus').textContent = 'Für die kostenlose Cloud-Synchronisierung brauchst du die Firebase-Schritte in der README.'; });
+$('loginSync').addEventListener('click', (event) => { event.preventDefault(); $('syncStatus').textContent = 'Erst die Firebase-Konfiguration speichern, dann Google anmelden.'; });
+$('exportData').addEventListener('click', (event) => { event.preventDefault(); const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'focus-forge-backup.json'; link.click(); URL.revokeObjectURL(link.href); });
+
+setChosenDate(dayKey()); displayTimer(); render(); renderHabits(); renderAvatar();
