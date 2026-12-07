@@ -83,6 +83,7 @@ function resetTimer() { clearInterval(timerId); timerId = null; remaining = sele
 
 $('taskForm').addEventListener('submit', (event) => { event.preventDefault(); addTask($('taskInput').value); $('taskInput').value = ''; });
 $('addTaskButton').addEventListener('click', () => { $('dialogTaskInput').value = ''; setChosenDate(dayKey()); $('taskDialog').showModal(); });
+$('taskDialog').querySelector('.dialog-close').addEventListener('click', (event) => { event.preventDefault(); $('taskDialog').close(); });
 document.querySelectorAll('.day-pick').forEach((button) => button.addEventListener('click', () => setChosenDate(dateForOffset(Number(button.dataset.dayOffset)))));
 $('taskDateInput').addEventListener('change', () => setChosenDate($('taskDateInput').value));
  $('dialogForm').addEventListener('submit', (event) => {
