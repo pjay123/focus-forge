@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#10141f" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="manifest.webmanifest?v=4" />
+    <link rel="stylesheet" href="styles.css?v=4" />
+    <title>Focus Forge</title>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#today" aria-label="Focus Forge Startseite"><span class="brand-mark">F</span> focus forge</a>
+        <nav><button class="nav-link active" data-view="todayView">Heute</button><button class="nav-link" data-view="calendarView">Kalender</button><button class="nav-link" data-view="workoutView">Training</button></nav>
+        <button class="icon-button" id="settingsButton" aria-label="Einstellungen">⚙</button>
+      </header>
+
+      <section class="view active" id="todayView"><section class="hero" id="today">
+        <div class="hero-copy">
+          <p class="eyebrow" id="dateLabel">HEUTE</p>
+          <h1>Mach aus heute<br /><em>deinen Arc.</em></h1>
+          <p class="subcopy" id="greeting">Ein kleiner Sieg nach dem anderen.</p>
+          <div class="hero-stats"><span><b id="doneCount">0</b> Aufgaben geschafft</span><span><b id="focusMinutes">0</b> Fokus-Min.</span></div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="sun"></div><div class="hero-character" id="heroAvatar"><i class="hair"></i><i class="face"></i><i class="cape"></i><i class="arm left-arm"></i><i class="arm right-arm"></i><i class="body"></i><i class="chest"></i></div>
+          <p>LEVEL <strong id="levelNumber">1</strong></p>
+        </div>
+      </section>
+
+      <section class="dashboard">
+        <div class="panel tasks-panel">
+          <div class="panel-heading"><div><p class="eyebrow">DEINE MISSIONEN</p><h2>Heute zählt.</h2></div><button class="add-button" id="addTaskButton">+ Aufgabe</button></div>
+          <form class="quick-add" id="taskForm"><input id="taskInput" maxlength="100" placeholder="Was bringt dich heute weiter?" autocomplete="off" /><button aria-label="Aufgabe hinzufügen">→</button></form>
+          <div class="task-list" id="taskList"></div>
+          <p class="empty-state" id="emptyState">Noch keine Mission. Starte klein — 10 Minuten reichen.</p>
+        </div>
+
+        <aside class="side-stack">
+          <div class="panel timer-panel">
+            <p class="eyebrow">FOCUS MODE</p><h2 id="timerTitle">25:00</h2><p id="timerState">Bereit für eine Fokus-Session?</p>
+            <div class="timer-actions"><button class="primary-button" id="timerButton">Start</button><button class="secondary-button" id="resetTimer">Reset</button></div>
+            <div class="preset-row"><button data-minutes="25" class="preset active">25 min</button><button data-minutes="50" class="preset">50 min</button><button data-minutes="10" class="preset">10 min</button></div>
+          </div>
+          <div class="panel progress-panel" id="progress">
+            <div class="panel-heading compact"><div><p class="eyebrow">DEIN FORTSCHRITT</p><h2>Heldenstatus</h2></div><span class="streak">⚡ <b id="streakCount">0</b></span></div>
+            <div class="xp-line"><span>Level <b id="levelText">1</b></span><span><b id="xpText">0</b> / 100 XP</span></div><div class="xp-track"><i id="xpBar"></i></div>
+            <div class="habit-grid"><div><strong id="weeklyTasks">0</strong><span>Missionen diese Woche</span></div><div><strong id="bestStreak">0</strong><span>Beste Serie</span></div></div>
+          </div>
+        </aside>
+      </section>
+      <section class="systems-strip"><div class="system-intro"><p class="eyebrow">DAILY SYSTEM</p><h2>Die kleinen Dinge<br>machen den Unterschied.</h2><p>Kein perfekter Tag. Nur vier Anker, die du einhalten kannst.</p></div><div class="habit-grid-wide" id="habitGrid"><button class="habit" data-habit="morning"><span>☀</span><b>Morgen-Start</b><small>Wasser · Bett · Plan</small></button><button class="habit" data-habit="deep"><span>◉</span><b>Deep Focus</b><small>1 Session ohne Ablenkung</small></button><button class="habit" data-habit="move"><span>↗</span><b>Bewegung</b><small>Training oder Lauf</small></button><button class="habit" data-habit="shutdown"><span>☾</span><b>Shutdown</b><small>Morgen vorbereiten</small></button></div></section>
+      </section>
+      <section class="view page-view" id="calendarView"><div class="page-heading"><p class="eyebrow">WOCHENÜBERSICHT</p><h1>Deine Woche,<br><em>klar vor dir.</em></h1><p>Aufgaben landen automatisch an ihrem Tag. Wähle eine Aufgabe und starte direkt deinen Fokus.</p></div><div class="calendar-grid" id="calendarGrid"></div></section>
+      <section class="view page-view" id="workoutView"><div class="page-heading"><p class="eyebrow">HOME TRAINING</p><h1>Oberkörper,<br><em>hart & sauber.</em></h1><p>Für Matte und zwei Kurzhanteln. Drei harte, kontrollierte Einheiten pro Woche — mit mindestens einem Ruhetag dazwischen.</p></div><div class="workout-layout"><div class="workout-card"><p class="eyebrow">MONTAG · PUSH</p><h2>Brust, Schulter, Trizeps</h2><ol><li>Kurzhantel Floor Press <b>4 × 8–12</b></li><li>Schulterdrücken <b>4 × 8–12</b></li><li>Seitheben <b>3 × 12–20</b></li><li>Enge Liegestütze <b>3 × 1–2 Wdh. vor Ende</b></li></ol><button class="primary-button workout-start" data-workout="Push-Workout">Training starten</button></div><div class="workout-card"><p class="eyebrow">MITTWOCH · PULL</p><h2>Rücken, Bizeps, Core</h2><ol><li>Einarmiges Rudern <b>4 × 10–15/Seite</b></li><li>Reverse Fly <b>3 × 12–20</b></li><li>Bizeps-Curls <b>3 × 10–15</b></li><li>Plank <b>3 × 45–60 Sek.</b></li></ol><button class="primary-button workout-start" data-workout="Pull-Workout">Training starten</button></div><div class="workout-card"><p class="eyebrow">FREITAG · MIX</p><h2>Volumen & Haltung</h2><ol><li>Floor Press <b>3 × 10–15</b></li><li>Einarmiges Rudern <b>3 × 12–15/Seite</b></li><li>Seitheben <b>3 × 15–20</b></li><li>Hammer Curls <b>3 × 10–15</b></li></ol><button class="primary-button workout-start" data-workout="Mix-Workout">Training starten</button></div></div><aside class="training-note"><b>Hart, aber intelligent:</b> Wähle ein Gewicht, bei dem noch 1–2 saubere Wiederholungen möglich wären. Kein Schwung, keine angehaltene Atmung. Stoppe bei stechendem, neuem oder zunehmendem Schmerz.</aside></section>
+      <footer>Focus Forge · gebaut für deinen nächsten kleinen Sieg</footer>
+    </main>
+
+    <dialog id="taskDialog"><form method="dialog" class="dialog-card" id="dialogForm"><button class="dialog-close" value="cancel">×</button><p class="eyebrow">NEUE MISSION</p><h2>Was steht an?</h2><input id="dialogTaskInput" maxlength="100" placeholder="z. B. 20 Minuten lernen" required /><label>Wann? <input id="taskDateInput" type="date" required /></label><label>XP-Belohnung <select id="xpSelect"><option value="10">10 XP · leicht</option><option value="20" selected>20 XP · normal</option><option value="40">40 XP · mutig</option></select></label><button class="primary-button" value="default">Mission hinzufügen</button></form></dialog>
+
+    <dialog id="settingsDialog"><form method="dialog" class="dialog-card settings-card"><button class="dialog-close" value="cancel">×</button><p class="eyebrow">SYNC & DATEN</p><h2>Dein Gerät, deine Regeln.</h2><p>Die App speichert automatisch auf diesem Gerät und funktioniert offline. Für dieselben Daten auf iPhone und Mac verbinde kostenlos Firebase (Anleitung in README).</p><label>Firebase-Konfiguration (JSON)<textarea id="firebaseConfig" placeholder='{"apiKey":"…", "projectId":"…"}'></textarea></label><button class="primary-button" id="saveSync" value="button">Sync einrichten</button><button class="secondary-button" id="loginSync" value="button">Mit Google anmelden</button><button class="secondary-button" id="exportData" value="button">Daten exportieren</button><p class="sync-status" id="syncStatus">Lokale Speicherung aktiv</p></form></dialog>
+    <style>.hero-character{filter:drop-shadow(0 18px 12px #0004);transform-origin:bottom center;transition:transform .6s ease}.hero-character .arm{width:34px;height:92px;bottom:7px;background:#303d64;border-radius:22px;z-index:2}.left-arm{left:25px;transform:rotate(10deg)}.right-arm{right:25px;transform:rotate(-10deg)}.hero-character .chest{width:78px;height:32px;bottom:76px;left:51px;background:linear-gradient(135deg,#435a90,#25365e);border-radius:45% 45% 15% 15%;z-index:4}.hero-character.power-2{transform:scale(1.08)}.hero-character.power-2 .arm{width:41px}.hero-character.power-3{transform:scale(1.17)}.hero-character.power-3 .arm{width:47px;height:100px}.hero-character.power-3 .body{width:105px;left:38px}.hero-character.power-3 .chest{width:96px;left:42px;height:38px}</style>
+    <script src="app.js?v=5"></script>
+  </body>
+</html>
