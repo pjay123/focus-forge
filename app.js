@@ -85,7 +85,11 @@ $('taskForm').addEventListener('submit', (event) => { event.preventDefault(); ad
 $('addTaskButton').addEventListener('click', () => { $('dialogTaskInput').value = ''; setChosenDate(dayKey()); $('taskDialog').showModal(); });
 document.querySelectorAll('.day-pick').forEach((button) => button.addEventListener('click', () => setChosenDate(dateForOffset(Number(button.dataset.dayOffset)))));
 $('taskDateInput').addEventListener('change', () => setChosenDate($('taskDateInput').value));
-$('dialogForm').addEventListener('submit', (event) => { event.preventDefault(); addTask($('dialogTaskInput').value, selectedTaskDate, $('xpSelect').value); $('taskDialog').close(); });
+ $('dialogForm').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (event.submitter?.classList.contains('dialog-close')) { $('taskDialog').close(); return; }
+  addTask($('dialogTaskInput').value, selectedTaskDate, $('xpSelect').value); $('taskDialog').close();
+ });
 document.addEventListener('click', (event) => { const target = event.target.closest('[data-toggle],[data-delete],[data-start]'); if (!target) return; if (target.dataset.toggle) toggleTask(target.dataset.toggle); if (target.dataset.delete) deleteTask(target.dataset.delete); if (target.dataset.start) startTask(target.dataset.start); });
 document.querySelectorAll('[data-view]').forEach((button) => button.addEventListener('click', () => showView(button.dataset.view)));
 document.querySelectorAll('.preset').forEach((button) => button.addEventListener('click', () => { selectedMinutes = Number(button.dataset.minutes); document.querySelectorAll('.preset').forEach((item) => item.classList.toggle('active', item === button)); resetTimer(); }));
