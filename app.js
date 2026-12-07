@@ -1,4 +1,5 @@
 const STORE = 'focus-forge-v2';
+const FIREBASE_CONFIG = { apiKey: 'AIzaSyA49W8ytzaZUYPHZ2WgNY3hNIiermAaXcc', authDomain: 'spidey-missions.firebaseapp.com', projectId: 'spidey-missions', storageBucket: 'spidey-missions.firebasestorage.app', messagingSenderId: '100534405703', appId: '1:100534405703:web:7f2272cbe38bc33c2e7f62' };
 const $ = (id) => document.getElementById(id);
 const dayKey = (date = new Date()) => {
   const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
@@ -20,8 +21,33 @@ let remaining = selectedMinutes * 60;
 let timerId = null;
 let activeTask = '';
 let selectedTaskDate = dayKey();
+let cloudUser = null;
+let cloudUnsubscribe = null;
+let applyingCloudState = false;
 
-function persist() { localStorage.setItem(STORE, JSON.stringify(state)); render(); renderHabits(); renderAvatar(); }
+function normalizeState(value) { value ||= {}; value.tasks ||= []; value.focus ||= 0; value.xp ||= 0; value.dates ||= []; value.habits ||= {}; return value; }
+function cloudStatus(message) { if ($('syncStatus')) $('syncStatus').textContent = message; }
+function persist() {
+  localStorage.setItem(STORE, JSON.stringify(state)); render(); renderHabits(); renderAvatar();
+  if (cloudUser && !applyingCloudState && window.firebase) firebase.firestore().collection('users').doc(cloudUser.uid).set({ state, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }).catch(() => cloudStatus('Synchronisierung wartet auf eine Verbindung.'));
+}
+function initCloud() {
+  if (!window.firebase) { cloudStatus('Synchronisierung ist gerade nicht erreichbar.'); return; }
+  try {
+    if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    firebase.auth().onAuthStateChanged((user) => {
+      cloudUser = user;
+      if (cloudUnsubscribe) cloudUnsubscribe();
+      if (!user) { cloudStatus('Melde dich mit Google an, um Mac und iPhone zu verbinden.'); return; }
+      cloudStatus(`Synchronisiert als ${user.email || 'Google-Konto'}.`);
+      const ref = firebase.firestore().collection('users').doc(user.uid);
+      cloudUnsubscribe = ref.onSnapshot((snapshot) => {
+        if (!snapshot.exists || !snapshot.data().state) { ref.set({ state, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }); return; }
+        applyingCloudState = true; state = normalizeState(snapshot.data().state); localStorage.setItem(STORE, JSON.stringify(state)); render(); renderHabits(); renderAvatar(); applyingCloudState = false;
+      }, () => cloudStatus('Synchronisierung konnte gerade nicht geladen werden.'));
+    });
+  } catch { cloudStatus('Synchronisierung konnte nicht gestartet werden.'); }
+}
 function formatDate(date) { return new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }).format(date); }
 function relativeDate(date) { const diff = Math.round((new Date(date + 'T12:00:00') - new Date(dayKey() + 'T12:00:00')) / 86400000); return diff === 0 ? 'Heute' : diff === 1 ? 'Morgen' : diff === 2 ? 'Übermorgen' : formatDate(new Date(date + 'T12:00:00')); }
 function addTask(title, date = dayKey(), xp = 20) {
@@ -99,8 +125,7 @@ $('resetTimer').addEventListener('click', resetTimer);
 document.querySelectorAll('.habit').forEach((button) => button.addEventListener('click', () => { const name = button.dataset.habit; state.habits[name] = !state.habits[name]; persist(); }));
 document.querySelectorAll('.workout-start').forEach((button) => button.addEventListener('click', () => { addTask(button.dataset.workout, dayKey(), 40); activeTask = button.dataset.workout; showView('todayView'); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
 $('settingsButton').addEventListener('click', () => $('settingsDialog').showModal());
-$('saveSync').addEventListener('click', (event) => { event.preventDefault(); $('syncStatus').textContent = 'Für die kostenlose Cloud-Synchronisierung brauchst du die Firebase-Schritte in der README.'; });
-$('loginSync').addEventListener('click', (event) => { event.preventDefault(); $('syncStatus').textContent = 'Erst die Firebase-Konfiguration speichern, dann Google anmelden.'; });
+$('loginSync').addEventListener('click', (event) => { event.preventDefault(); if (!window.firebase) return cloudStatus('Synchronisierung ist gerade nicht erreichbar.'); if (firebase.auth().currentUser) return cloudStatus('Dieses Gerät ist bereits verbunden.'); cloudStatus('Google-Anmeldung wird geöffnet …'); firebase.auth().signInWithRedirect(new firebase.auth.GoogleAuthProvider()); });
 $('exportData').addEventListener('click', (event) => { event.preventDefault(); const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'focus-forge-backup.json'; link.click(); URL.revokeObjectURL(link.href); });
 
-setChosenDate(dayKey()); displayTimer(); render(); renderHabits(); renderAvatar();
+setChosenDate(dayKey()); displayTimer(); render(); renderHabits(); renderAvatar(); initCloud();
